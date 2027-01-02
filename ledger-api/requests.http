@@ -1,0 +1,56 @@
+@baseUrl = http://localhost:8080/api/v1
+
+### Open account A
+# @name accountA
+POST {{baseUrl}}/accounts
+Content-Type: application/json
+
+{ "ownerId": "c11099b2-8718-4a79-bf70-a75108588bf8" }
+
+### Open account B
+# @name accountB
+POST {{baseUrl}}/accounts
+Content-Type: application/json
+
+{ "ownerId": "0584896e-6355-48ab-9db2-cb0fdc7c38a0" }
+
+###
+@idA = {{accountA.response.body.id}}
+@idB = {{accountB.response.body.id}}
+
+### Deposit 100.00 EUR into A
+POST {{baseUrl}}/accounts/{{idA}}/deposits
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{ "amountMinor": 10000, "reference": "Salary" }
+
+### Transfer 25.00 EUR from A to B (send twice: 201, then 200)
+POST {{baseUrl}}/transfers
+Content-Type: application/json
+Idempotency-Key: tr-run1-001
+
+{ "fromAccountId": "{{idA}}", "toAccountId": "{{idB}}", "amountMinor": 2500, "reference": "Rent" }
+
+### Too much money (expect 422)
+POST {{baseUrl}}/transfers
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{ "fromAccountId": "{{idA}}", "toAccountId": "{{idB}}", "amountMinor": 999999 }
+
+### Same account (expect 400)
+POST {{baseUrl}}/transfers
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{ "fromAccountId": "{{idA}}", "toAccountId": "{{idA}}", "amountMinor": 100 }
+
+### Account A
+GET {{baseUrl}}/accounts/{{idA}}
+
+### Account B
+GET {{baseUrl}}/accounts/{{idB}}
+
+### History of A
+GET {{baseUrl}}/accounts/{{idA}}/entries
