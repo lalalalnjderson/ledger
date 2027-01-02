@@ -37,7 +37,7 @@ class TransferServiceTest {
     @Test
     void depositAddsMoneyAndSavesTransferAndEntry() {
         Account account = new Account(UUID.randomUUID(), "LDG000000000001", "EUR");
-        when(accountRepository.findById(account.getId())).thenReturn(Optional.of(account));
+        when(accountRepository.findByIdForUpdate(account.getId())).thenReturn(Optional.of(account));
 
         TransferResult result = transferService.deposit(account.getId(), "dep-1", 10000, "Salary");
 
@@ -57,7 +57,7 @@ class TransferServiceTest {
 
         assertThat(result.created()).isFalse();
         assertThat(result.transfer()).isSameAs(existing);
-        verify(accountRepository, never()).findById(any());
+        verify(accountRepository, never()).findByIdForUpdate(any());
         verify(ledgerEntryRepository, never()).save(any());
     }
 
@@ -74,7 +74,7 @@ class TransferServiceTest {
     @Test
     void depositToUnknownAccountIsRejected() {
         UUID accountId = UUID.randomUUID();
-        when(accountRepository.findById(accountId)).thenReturn(Optional.empty());
+        when(accountRepository.findByIdForUpdate(accountId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> transferService.deposit(accountId, "dep-1", 10000, null))
                 .isInstanceOf(AccountNotFoundException.class);
@@ -85,8 +85,8 @@ class TransferServiceTest {
         Account from = new Account(UUID.randomUUID(), "LDG000000000001", "EUR");
         Account to = new Account(UUID.randomUUID(), "LDG000000000002", "EUR");
         from.deposit(10000);
-        when(accountRepository.findById(from.getId())).thenReturn(Optional.of(from));
-        when(accountRepository.findById(to.getId())).thenReturn(Optional.of(to));
+        when(accountRepository.findByIdForUpdate(from.getId())).thenReturn(Optional.of(from));
+        when(accountRepository.findByIdForUpdate(to.getId())).thenReturn(Optional.of(to));
 
         TransferResult result = transferService.transfer("tr-1", from.getId(), to.getId(), 2500, "Rent");
 
@@ -101,8 +101,8 @@ class TransferServiceTest {
         Account from = new Account(UUID.randomUUID(), "LDG000000000001", "EUR");
         Account to = new Account(UUID.randomUUID(), "LDG000000000002", "EUR");
         from.deposit(1000);
-        when(accountRepository.findById(from.getId())).thenReturn(Optional.of(from));
-        when(accountRepository.findById(to.getId())).thenReturn(Optional.of(to));
+        when(accountRepository.findByIdForUpdate(from.getId())).thenReturn(Optional.of(from));
+        when(accountRepository.findByIdForUpdate(to.getId())).thenReturn(Optional.of(to));
 
         assertThatThrownBy(() -> transferService.transfer("tr-1", from.getId(), to.getId(), 2500, null))
                 .isInstanceOf(InsufficientFundsException.class);

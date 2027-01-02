@@ -34,7 +34,7 @@ public class TransferService {
             return new TransferResult(existing.get(), false);
         }
 
-        Account account = loadAccount(accountId);
+        Account account = lockAccount(accountId);
         account.deposit(amountMinor);
 
         Transfer transfer = new Transfer(idempotencyKey, TransferType.DEPOSIT, null, accountId, amountMinor, reference);
@@ -56,8 +56,12 @@ public class TransferService {
             return new TransferResult(existing.get(), false);
         }
 
-        Account from = loadAccount(fromAccountId);
-        Account to = loadAccount(toAccountId);
+        boolean fromFirst = fromAccountId.compareTo(toAccountId) < 0;
+        Account first = lockAccount(fromFirst ? fromAccountId : toAccountId);
+        Account second = lockAccount(fromFirst ? toAccountId : fromAccountId);
+        Account from = fromFirst ? first : second;
+        Account to = fromFirst ? second : first;
+
         from.withdraw(amountMinor);
         to.deposit(amountMinor);
 
@@ -95,6 +99,11 @@ public class TransferService {
 
     private Account loadAccount(UUID accountId) {
         return accountRepository.findById(accountId)
+                .orElseThrow(() -> new AccountNotFoundException(accountId));
+    }
+
+    private Account lockAccount(UUID accountId) {
+        return accountRepository.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new AccountNotFoundException(accountId));
     }
 }

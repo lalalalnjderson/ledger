@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/v1/accounts")
+@Tag(name = "Accounts", description = "Open and view accounts")
 public class AccountController {
 
     private final AccountService accountService;
@@ -26,6 +29,7 @@ public class AccountController {
     }
 
     @PostMapping
+    @Operation(summary = "Open a new account")
     public ResponseEntity<AccountResponse> openAccount(@Valid @RequestBody CreateAccountRequest request) {
         Account account = accountService.openAccount(request.ownerId());
         URI location = URI.create("/api/v1/accounts/" + account.getId());
@@ -33,11 +37,13 @@ public class AccountController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get an account by id")
     public AccountResponse getAccount(@PathVariable UUID id) {
         return AccountResponse.from(accountService.getAccount(id));
     }
 
     @GetMapping
+    @Operation(summary = "List accounts of an owner")
     public List<AccountResponse> getAccounts(@RequestParam UUID ownerId) {
         return accountService.getAccountsOfOwner(ownerId).stream()
                 .map(AccountResponse::from)
